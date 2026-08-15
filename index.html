@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Daily Deen & Habit Tracker</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#fff; --text:#172033; --muted:#6b7280;
+  --accent:#111827; --green:#15803d; --red:#b91c1c; --line:#e5e7eb;
+  --soft:#f8fafc; --gold:#a16207;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+button,input,textarea{font:inherit}
+.app{max-width:720px;margin:auto;padding:18px 14px 40px}
+header{padding:8px 4px 16px}
+h1{font-size:25px;margin:0 0 5px}
+.subtitle{color:var(--muted);font-size:14px}
+.datebar{display:flex;gap:8px;align-items:center;margin:12px 0}
+.datebar button,.tab{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;cursor:pointer}
+.datebar input{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #00000008}
+.scoreTop{display:flex;justify-content:space-between;align-items:center}
+.score{font-size:36px;font-weight:800}
+.score.good{color:var(--green)}
+.score.bad{color:var(--red)}
+.progress{height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:10px}
+.progress > div{height:100%;background:var(--green);width:0%;transition:.25s}
+.task{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.check{width:26px;height:26px;border:2px solid #9ca3af;border-radius:8px;display:grid;place-items:center;flex:none;cursor:pointer;background:white}
+.check.on{background:var(--green);border-color:var(--green);color:#fff}
+.check.on:after{content:"✓";font-weight:800}
+.taskText{flex:1}
+.taskText b{display:block;font-size:15px}
+.taskText small{color:var(--muted)}
+.actual{width:80px;padding:7px 8px;border:1px solid var(--line);border-radius:9px;text-align:center}
+.sectionTitle{font-weight:800;margin:2px 0 10px}
+.note{width:100%;min-height:120px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.primary,.danger{border:0;border-radius:12px;padding:11px 14px;cursor:pointer;font-weight:700}
+.primary{background:var(--accent);color:#fff}
+.danger{background:#fee2e2;color:#991b1b}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tab.active{background:var(--accent);color:#fff}
+.hidden{display:none!important}
+.historyItem{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.historyItem:last-child{border-bottom:0}
+.badge{padding:5px 9px;border-radius:999px;background:#ecfdf5;color:#166534;font-weight:700;font-size:12px}
+.badge.low{background:#fef2f2;color:#991b1b}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--soft);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:20px}
+.empty{color:var(--muted);text-align:center;padding:25px}
+.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
+@media(max-width:420px){.task{gap:8px}.actual{width:70px}.score{font-size:31px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🌙 Daily Deen & Habit Tracker</h1>
+    <div class="subtitle">A simple daily checklist inspired by your handwritten Day-7 page.</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" id="todayTab">Today</button>
+    <button class="tab" id="historyTab">History</button>
+  </div>
+
+  <main id="todayView">
+    <div class="datebar">
+      <button id="prevDay">←</button>
+      <input id="datePicker" type="date">
+      <button id="nextDay">→</button>
+    </div>
+
+    <div class="card">
+      <div class="scoreTop">
+        <div><div class="subtitle">Daily Score</div><div id="score" class="score">0%</div></div>
+        <div id="count">0 / 11</div>
+      </div>
+      <div class="progress"><div id="progress"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="sectionTitle">Today's Checklist</div>
+      <div id="tasks"></div>
+    </div>
+
+    <div class="card">
+      <div class="sectionTitle">📝 Daily Reflection</div>
+      <textarea id="note" class="note" placeholder="Alhamdulillah... How was your day? What went well? What will you improve tomorrow?"></textarea>
+      <div class="actions" style="margin-top:10px">
+        <button class="primary" id="saveBtn">Save Day</button>
+        <button class="danger" id="clearBtn">Clear Day</button>
+      </div>
+    </div>
+  </main>
+
+  <main id="historyView" class="hidden">
+    <div class="card">
+      <div class="sectionTitle">📊 Your Progress</div>
+      <div class="stats">
+        <div class="stat"><b id="daysTracked">0</b><span>days</span></div>
+        <div class="stat"><b id="avgScore">0%</b><span>average</span></div>
+        <div class="stat"><b id="bestScore">0%</b><span>best</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">📚 History</div>
+      <div id="historyList"></div>
+    </div>
+  </main>
+
+  <div class="footer">Your data is saved in this browser using local storage.</div>
+</div>
+
+<script>
+const TASKS = [
+  {id:"wake", text:"Wake up before 5:00 AM", type:"check"},
+  {id:"fajr", text:"Pray Fajr", type:"check"},
+  {id:"adhkar", text:"Do Adhkar", type:"check"},
+  {id:"study", text:"Study ≥ 8 hours", type:"study"},
+  {id:"junk", text:"No junk", type:"check"},
+  {id:"water", text:"3 Lit Water", type:"water"},
+  {id:"walk", text:"30 mins walk", type:"walk"},
+  {id:"screen", text:"Screen time ≤ 2 hours", type:"screen"},
+  {id:"sleep", text:"6 to 8 hours sleep", type:"sleep"},
+  {id:"salah", text:"Pray all 5 Salah", type:"check"},
+  {id:"mulk", text:"Surah Mulk before bed", type:"check"}
+];
+const KEY="deenHabitTracker_v1";
+let selectedDate = localDate();
+let data = load();
+
+function localDate(d=new Date()){
+  const x = new Date(d);
+  return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return {}}}
+function saveAll(){localStorage.setItem(KEY,JSON.stringify(data))}
+function blank(){return {checks:{}, actual:{}, note:""}}
+function day(){ if(!data[selectedDate]) data[selectedDate]=blank(); return data[selectedDate]; }
+
+function render(){
+  document.getElementById("datePicker").value=selectedDate;
+  const d=day();
+  const box=document.getElementById("tasks");
+  box.innerHTML="";
+  TASKS.forEach(t=>{
+    const row=document.createElement("div"); row.className="task";
+    const check=document.createElement("button");
+    check.className="check "+(d.checks[t.id]?"on":"");
+    check.setAttribute("aria-label","Toggle "+t.text);
+    check.onclick=()=>{d.checks[t.id]=!d.checks[t.id]; saveAll(); render()};
+    row.appendChild(check);
+    const text=document.createElement("div"); text.className="taskText";
+    text.innerHTML="<b>"+t.text+"</b>";
+    if(t.type==="study") text.innerHTML+="<small>Target: 8+ hours</small>";
+    if(t.type==="water") text.innerHTML+="<small>Target: 3 litres</small>";
+    if(t.type==="walk") text.innerHTML+="<small>Target: 30 minutes</small>";
+    if(t.type==="screen") text.innerHTML+="<small>Target: 2 hours or less</small>";
+    if(t.type==="sleep") text.innerHTML+="<small>Target: 6–8 hours</small>";
+    row.appendChild(text);
+    if(["study","water","walk","screen","sleep"].includes(t.type)){
+      const inp=document.createElement("input"); inp.className="actual";
+      inp.type="number"; inp.step="0.1";
+      inp.placeholder = t.type==="study"?"hrs":t.type==="water"?"L":t.type==="walk"?"min":"hrs";
+      inp.value=d.actual[t.id]??"";
+      inp.oninput=()=>{d.actual[t.id]=inp.value; updateScore(); saveAll()};
+      row.appendChild(inp);
+    }
+    box.appendChild(row);
+  });
+  document.getElementById("note").value=d.note||"";
+  document.getElementById("note").oninput=()=>{d.note=document.getElementById("note").value; saveAll()};
+  updateScore();
+}
+function qualifies(t,d){
+  if(t.type==="check") return !!d.checks[t.id];
+  const v=Number(d.actual[t.id]);
+  if(!Number.isFinite(v)) return false;
+  if(t.type==="study") return v>=8;
+  if(t.type==="water") return v>=3;
+  if(t.type==="walk") return v>=30;
+  if(t.type==="screen") return v<=2;
+  if(t.type==="sleep") return v>=6 && v<=8;
+}
+function scoreFor(d){
+  let n=0; TASKS.forEach(t=>{if(qualifies(t,d))n++});
+  return {n,pct:Math.round(n/TASKS.length*1000)/10};
+}
+function updateScore(){
+  const s=scoreFor(day());
+  const el=document.getElementById("score");
+  el.textContent=s.pct+"%"; el.className="score "+(s.pct>=80?"good":s.pct<50?"bad":"");
+  document.getElementById("count").textContent=s.n+" / "+TASKS.length;
+  document.getElementById("progress").style.width=s.pct+"%";
+}
+function shift(days){
+  const d=new Date(selectedDate+"T12:00:00"); d.setDate(d.getDate()+days); selectedDate=localDate(d); render();
+}
+function renderHistory(){
+  const entries=Object.entries(data).sort((a,b)=>b[0].localeCompare(a[0]));
+  document.getElementById("daysTracked").textContent=entries.length;
+  const scores=entries.map(([k,v])=>scoreFor(v).pct);
+  document.getElementById("avgScore").textContent=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)+"%":"0%";
+  document.getElementById("bestScore").textContent=scores.length?Math.max(...scores)+"%":"0%";
+  const list=document.getElementById("historyList"); list.innerHTML="";
+  if(!entries.length){list.innerHTML='<div class="empty">No saved days yet.</div>';return}
+  entries.forEach(([date,d])=>{
+    const s=scoreFor(d);
+    const item=document.createElement("div"); item.className="historyItem";
+    item.innerHTML="<div><b>"+new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+"</b><br><small>"+s.n+" of "+TASKS.length+" goals completed</small></div><span class='badge "+(s.pct<50?"low":"")+"'>"+s.pct+"%</span>";
+    item.onclick=()=>{selectedDate=date; document.getElementById("todayTab").click()};
+    list.appendChild(item);
+  });
+}
+document.getElementById("prevDay").onclick=()=>shift(-1);
+document.getElementById("nextDay").onclick=()=>shift(1);
+document.getElementById("datePicker").onchange=e=>{selectedDate=e.target.value;render()};
+document.getElementById("saveBtn").onclick=()=>{saveAll();alert("Day saved ✓")};
+document.getElementById("clearBtn").onclick=()=>{if(confirm("Clear this day's checklist and reflection?")){data[selectedDate]=blank();saveAll();render()}};
+document.getElementById("todayTab").onclick=()=>{document.getElementById("todayView").classList.remove("hidden");document.getElementById("historyView").classList.add("hidden");document.getElementById("todayTab").classList.add("active");document.getElementById("historyTab").classList.remove("active");render()};
+document.getElementById("historyTab").onclick=()=>{document.getElementById("todayView").classList.add("hidden");document.getElementById("historyView").classList.remove("hidden");document.getElementById("todayTab").classList.remove("active");document.getElementById("historyTab").classList.add("active");renderHistory()};
+render();
+</script>
+</body>
+</html>
